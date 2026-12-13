@@ -2,12 +2,13 @@
   "name": "hood-game",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedFirst": { "$path": "ReplicatedFirst" },
-    "ReplicatedStorage": { "$path": "ReplicatedStorage" },
-    "ServerScriptService": { "$path": "ServerScriptService" },
+    "ReplicatedFirst": { "$path": "ReplicatedFirst", "$ignoreUnknownInstances": true },
+    "ReplicatedStorage": { "$path": "ReplicatedStorage", "$ignoreUnknownInstances": true },
+    "ServerScriptService": { "$path": "ServerScriptService", "$ignoreUnknownInstances": true },
     "StarterPlayer": {
-      "StarterPlayerScripts": { "$path": "StarterPlayer/StarterPlayerScripts" },
-      "StarterCharacterScripts": { "$path": "StarterPlayer/StarterCharacterScripts" }
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": { "$path": "StarterPlayer/StarterPlayerScripts", "$ignoreUnknownInstances": true },
+      "StarterCharacterScripts": { "$path": "StarterPlayer/StarterCharacterScripts", "$ignoreUnknownInstances": true }
     }
   }
 }
