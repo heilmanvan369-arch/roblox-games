@@ -1,0 +1,13 @@
+{
+  "name": "hood-game",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedFirst": { "$path": "ReplicatedFirst" },
+    "ReplicatedStorage": { "$path": "ReplicatedStorage" },
+    "ServerScriptService": { "$path": "ServerScriptService" },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "$path": "StarterPlayer/StarterPlayerScripts" },
+      "StarterCharacterScripts": { "$path": "StarterPlayer/StarterCharacterScripts" }
+    }
+  }
+}
