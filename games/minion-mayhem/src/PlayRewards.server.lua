@@ -25,33 +25,88 @@ local function blank()
 	return { spins = 0, secs = 0, owned = {}, equip = {}, boosts = {}, lives = 0, passes = {}, day = 0, streak = 0, receipts = {}, remix = nil, wins = 0, kos = 0, matches = 0 }
 end
 
-local function load(player)
-	local saved
-	if store then
-		for try = 1, 3 do
-			local ok, result = pcall(store.GetAsync, store, "p" .. player.UserId)
-			if ok then
-				saved = result
-				break
-			end
-			task.wait(try)
-		end
-	end
-	local d = blank()
-	if typeof(saved) == "table" then
-		for k, v in saved do
-			d[k] = v
-		end
-	end
-	return d
+-- Session lock: only one server may own a player's save at a time. The lock lives inside the saved
+-- table as _lock = { job = JobId, at = os.time() }. Without it, a lobby and a match server can both hold
+-- a player during a teleport and the slower save wipes the newer one (lost spins, wins, farm items).
+local LOCK_STALE = 150 -- a lock not refreshed for this long belongs to a dead server (autosave refreshes it every 90 s)
+local LOAD_TRIES, LOAD_GAP = 8, 1.5 -- ~10 s waiting for the last server to finish its leave save, then take over
+local owned = {} -- [player] = true while this server holds the lock
+
+local function liveForeignLock(v)
+	local lock = typeof(v) == "table" and v._lock
+	return typeof(lock) == "table" and typeof(lock.job) == "string" and typeof(lock.at) == "number"
+		and lock.job ~= game.JobId and os.time() - lock.at <= LOCK_STALE
 end
 
-local function save(player)
-	local d = data[player]
-	if not (d and store and loaded[player]) then
-		return
+local function copyOf(v, withLock)
+	local out = {}
+	if typeof(v) == "table" then
+		for k, x in v do
+			out[k] = x
+		end
 	end
-	pcall(store.SetAsync, store, "p" .. player.UserId, d)
+	out._lock = withLock or nil
+	return out
+end
+
+-- returns ok, savedTable. ok = false means the DataStore could not be read: play on, but never save,
+-- so a blank table can't overwrite real progress.
+local function load(player)
+	if not store then
+		return true, nil
+	end
+	local key = "p" .. player.UserId
+	for try = 1, LOAD_TRIES do
+		local waiting = false
+		local ok, result = pcall(store.UpdateAsync, store, key, function(current)
+			if liveForeignLock(current) and try < LOAD_TRIES then
+				waiting = true
+				return nil -- another server still owns this save: change nothing, ask again shortly
+			end
+			waiting = false
+			return copyOf(current, { job = game.JobId, at = os.time() })
+		end)
+		if ok and not waiting then
+			return true, copyOf(result, nil)
+		end
+		if not player.Parent then
+			return false, nil
+		end
+		task.wait(ok and LOAD_GAP or try)
+	end
+	return false, nil
+end
+
+local function save(player, release)
+	local d = data[player]
+	if not (d and store and loaded[player] and owned[player]) then
+		return false
+	end
+	local key = "p" .. player.UserId
+	for try = 1, 3 do
+		local refused = false
+		local ok = pcall(store.UpdateAsync, store, key, function(current)
+			if typeof(current) == "table" and typeof(current._lock) == "table" and current._lock.job ~= game.JobId then
+				refused = true
+				return nil -- another server took this player over: our copy is older, never write it
+			end
+			refused = false
+			return copyOf(d, not release and { job = game.JobId, at = os.time() } or nil)
+		end)
+		if ok then
+			if refused then
+				owned[player] = nil -- stop saving from here for good
+				warn(("[PlayRewards] %s's save belongs to another server now; not overwriting it"):format(player.Name))
+				return false
+			end
+			if release then
+				owned[player] = nil
+			end
+			return true
+		end
+		task.wait(try)
+	end
+	return false
 end
 
 ---------------------------------------------------------------- sending state to the player
@@ -431,8 +486,7 @@ MarketplaceService.ProcessReceipt = function(receipt)
 			while #d.receipts > 40 do
 				table.remove(d.receipts, 1)
 			end
-			local ok = store and pcall(store.SetAsync, store, "p" .. player.UserId, d)
-			if store and not ok then
+			if store and not save(player) then
 				d.lives -= info.Lives
 				table.remove(d.receipts)
 				return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -681,8 +735,22 @@ local function watchTools(player, holder)
 end
 
 local function onPlayer(player)
-	data[player] = load(player)
+	local readOk, saved = load(player)
+	if not player.Parent then
+		return
+	end
+	local d = blank()
+	if typeof(saved) == "table" then
+		for k, v in saved do
+			d[k] = v
+		end
+	end
+	data[player] = d
 	loaded[player] = true
+	owned[player] = readOk and store ~= nil or nil
+	if store and not readOk then
+		remote:FireClient(player, "Toast", "Couldn't load your progress. Playing on, but this visit won't save. Rejoin to try again.")
+	end
 	for k, v in data[player].settings or {} do
 		player:SetAttribute(k, v) -- SETTINGS menu choices come back every visit
 	end
@@ -758,8 +826,8 @@ Players.PlayerAdded:Connect(function()
 	end
 end)
 Players.PlayerRemoving:Connect(function(player)
-	save(player)
-	data[player], loaded[player], livesUsed[player] = nil, nil, nil
+	save(player, true) -- release the lock so the next server (match or lobby) can load at once
+	data[player], loaded[player], livesUsed[player], owned[player] = nil, nil, nil, nil
 	for _, p in Players:GetPlayers() do
 		if p ~= player then
 			p:SetAttribute("FriendBoost", hasFriendHere(p))
@@ -767,8 +835,17 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 game:BindToClose(function()
+	local left = 0
 	for _, p in Players:GetPlayers() do
-		save(p)
+		left += 1
+		task.spawn(function() -- in parallel: shutdown only gives about 30 s
+			save(p, true)
+			left -= 1
+		end)
+	end
+	local t0 = os.clock()
+	while left > 0 and os.clock() - t0 < 25 do
+		task.wait(0.2)
 	end
 end)
 
