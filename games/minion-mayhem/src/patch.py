@@ -542,7 +542,7 @@ srcs['BreakKit']=rep(srcs['BreakKit'],"""	local speed = speedOverride or velocit
 	if speed < toughness then""")
 # a door with bullet holes hides itself behind its holed shell: its debris must still show
 srcs['BreakKit']=rep(srcs['BreakKit'],"""					chunk.Transparency = part.Transparency""","""					chunk.Transparency = part:GetAttribute("ShellHide") or part.Transparency""")
-srcs|={'GrabAnim':rd(S+'GrabAnim.lua'),'MinionGrab':rd(S+'MinionGrab.lua'),'GrabClient':rd(S+'GrabClient.client.lua'),'TowerServer':rd(S+'LobbyServer.server.lua'),'TowerClient':rd(S+'LobbyClient.client.lua'),'RewardsConfig':rd(S+'RewardsConfig.lua'),'PlayRewards':rd(S+'PlayRewards.server.lua'),'RewardsClient':rd(S+'RewardsClient.client.lua'),'LobbyTower':rd(S+'LobbyTower.lua'),'MinionGame':g,'MinionClient':c,'ChaosClient':rd(S+'ChaosClient.client.lua'),'LobbyServer':rd(S+'LobbyServer.server.lua'),'LobbyClient':rd(S+'LobbyClient.client.lua'),'LobbyProps':rd(S+'LobbyProps.lua'),'LobbyPropsClient':rd(S+'LobbyProps.client.lua'),'LoadingScreen':rd(S+'LoadingScreen.client.lua'),'FarmData':rd(S+'FarmData.lua')}
+srcs|={'GrabAnim':rd(S+'GrabAnim.lua'),'MinionGrab':rd(S+'MinionGrab.lua'),'GrabClient':rd(S+'GrabClient.client.lua'),'TowerServer':rd(S+'LobbyServer.server.lua'),'TowerClient':rd(S+'LobbyClient.client.lua'),'RewardsConfig':rd(S+'RewardsConfig.lua'),'PlayRewards':rd(S+'PlayRewards.server.lua'),'RewardsClient':rd(S+'RewardsClient.client.lua'),'LobbyTower':rd(S+'LobbyTower.lua'),'MinionGame':g,'MinionClient':c,'ChaosClient':rd(S+'ChaosClient.client.lua'),'LobbyServer':rd(S+'LobbyServer.server.lua'),'LobbyClient':rd(S+'LobbyClient.client.lua'),'LobbyProps':rd(S+'LobbyProps.lua'),'LobbyPropsClient':rd(S+'LobbyProps.client.lua'),'LoadingScreen':rd(S+'LoadingScreen.client.lua'),'FarmData':rd(S+'FarmData.lua'),'FarmYard':rd(S+'FarmYard.lua')}
 def inject(path):
     import xml.etree.ElementTree as ET
     t=ET.parse(path); n=0
@@ -592,7 +592,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'playtest':
     shutil.copy('MinionMayhem-Chaos.rbxlx', out)
     add_items(out, {
         'ReplicatedStorage': [script(M, 'RewardsConfig', rd(S + 'RewardsConfig.lua')), script(M, 'FarmData', rd(S + 'FarmData.lua'))],
-        'ServerScriptService': [script('Script', 'TowerServer', srcs['LobbyServer']), script(M, 'LobbyTower', rd(S + 'LobbyTower.lua')), script('Script', 'PlayRewards', rd(S + 'PlayRewards.server.lua'))],
+        'ServerScriptService': [script('Script', 'TowerServer', srcs['LobbyServer']), script(M, 'LobbyTower', rd(S + 'LobbyTower.lua')), script(M, 'FarmYard', rd(S + 'FarmYard.lua')), script('Script', 'PlayRewards', rd(S + 'PlayRewards.server.lua'))],
         'StarterPlayerScripts': [script('LocalScript', 'TowerClient', srcs['LobbyClient']), script('LocalScript', 'RewardsClient', rd(S + 'RewardsClient.client.lua'))],
         'StarterCharacterScripts': [script('LocalScript', 'TowerKnock', KNOCK)],
     })
@@ -601,7 +601,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'playtest':
 # ---- update: refresh every script inside an existing playtest place, keeping all baked parts
 GRAB_NEW = {
     'ReplicatedStorage': [('ModuleScript', 'GrabAnim'), ('ModuleScript', 'FarmData')],
-    'ServerScriptService': [('ModuleScript', 'MinionGrab'), ('ModuleScript', 'LobbyProps'), ('ModuleScript', 'Destruct')],
+    'ServerScriptService': [('ModuleScript', 'MinionGrab'), ('ModuleScript', 'LobbyProps'), ('ModuleScript', 'Destruct'), ('ModuleScript', 'FarmYard')],
     'StarterPlayerScripts': [('LocalScript', 'GrabClient'), ('LocalScript', 'LobbyPropsClient')],
     'ReplicatedFirst': [('LocalScript', 'LoadingScreen')],
 }

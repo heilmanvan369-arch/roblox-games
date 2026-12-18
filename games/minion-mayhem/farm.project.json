@@ -1,0 +1,14 @@
+{
+  "name": "minion-mayhem-farm",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "FarmData": { "$path": "src/FarmData.lua" },
+      "RewardsConfig": { "$path": "src/RewardsConfig.lua" }
+    },
+    "ServerScriptService": {
+      "FarmYard": { "$path": "src/FarmYard.lua" },
+      "PlayRewards": { "$path": "src/PlayRewards.server.lua" }
+    }
+  }
+}

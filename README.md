@@ -13,6 +13,9 @@ Synced with Roblox Studio through Rojo and indexed by Graphify, so the Roblox sc
 - `default.project.json`: tells Rojo where each folder goes in Studio.
 
 ## Syncing with Studio
+Minion Mayhem farm work: open the Minion Mayhem place in Studio, run `rojo serve games/minion-mayhem/farm.project.json`, then Connect. It only syncs FarmData, RewardsConfig, FarmYard and PlayRewards and leaves the rest of the place alone.
+
+Whole repo (shared engine):
 1. Install Rojo (Aftman, or the Rojo plugin in Studio).
 2. Run `rojo serve` in this folder.
 3. In Studio, open the Rojo plugin and click Connect.

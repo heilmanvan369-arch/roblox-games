@@ -618,6 +618,29 @@ remote.OnServerEvent:Connect(function(player, action, arg)
 	end
 end)
 
+---------------------------------------------------------------- the farm yard (lobby only)
+do
+	local Config = require(ReplicatedStorage:WaitForChild("ChaosConfig"))
+	local inMatchServer = Config.MATCH_PLACE_ID ~= 0 and game.PlaceId == Config.MATCH_PLACE_ID
+	local yardModule = script.Parent:FindFirstChild("FarmYard")
+	if yardModule and not inMatchServer then
+		require(yardModule).Start({
+			getFarm = function(player)
+				local d = data[player]
+				return d and loaded[player] and d.farm or nil
+			end,
+			changed = function(player)
+				push(player)
+				task.spawn(save, player)
+			end,
+			toast = function(player, text)
+				remote:FireClient(player, "Toast", text)
+			end,
+			now = now,
+		})
+	end
+end
+
 ---------------------------------------------------------------- map remix
 local REMIX_FOLDER = "MapRemixFx"
 local function clearRemix()
