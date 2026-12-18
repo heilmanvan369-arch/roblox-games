@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local R = require(ReplicatedStorage:WaitForChild("RewardsConfig"))
+local Farm = require(ReplicatedStorage:WaitForChild("FarmData"))
 local state = ReplicatedStorage:WaitForChild("GameState")
 local STUDIO = RunService:IsStudio()
 
@@ -148,6 +149,7 @@ local function push(player)
 		streak = d.streak,
 		quests = d.quests and d.quests.list or {},
 		remix = d.remix,
+		farm = d.farm, -- the client works out each plot's stage from serverTime with the same FarmData math
 		friend = player:GetAttribute("FriendBoost") == true,
 		serverTime = now(),
 	})
@@ -587,6 +589,30 @@ remote.OnServerEvent:Connect(function(player, action, arg)
 			player:SetAttribute("ComingBack", nil)
 			player:LoadCharacter()
 		end
+	elseif action == "Plant" and loaded[player] and typeof(arg) == "table" then
+		local ok, why = Farm.plant(d.farm, arg.slot, arg.seed, now())
+		if ok then
+			push(player)
+		else
+			remote:FireClient(player, "Toast", "Can't plant: " .. tostring(why))
+		end
+	elseif action == "Harvest" and loaded[player] then
+		local got = {}
+		if arg == "All" then
+			got = Farm.harvestAll(d.farm, now())
+		else
+			local ok, reward = Farm.harvest(d.farm, arg, now())
+			if ok then
+				got = { reward }
+			end
+		end
+		if #got > 0 then
+			for _, r in got do
+				remote:FireClient(player, "Toast", ("Harvested %dx %s!"):format(r.count, r.weapon))
+			end
+			push(player)
+			task.spawn(save, player) -- harvests are worth saving right away
+		end
 	elseif action == "Hello" then
 		push(player)
 	end
@@ -744,6 +770,13 @@ local function onPlayer(player)
 		for k, v in saved do
 			d[k] = v
 		end
+	end
+	d.farm = Farm.sanitize(d.farm, now()) -- saved farms are never trusted as-is
+	if not d.farmStarter then -- first visit: a few seeds to learn on (farm is safe from raids for 10 matches)
+		d.farmStarter = true
+		Farm.addSeeds(d.farm, "PistolBean", 2)
+		Farm.addSeeds(d.farm, "AmmoSprout", 2)
+		Farm.addSeeds(d.farm, "SmgVine", 1)
 	end
 	data[player] = d
 	loaded[player] = true

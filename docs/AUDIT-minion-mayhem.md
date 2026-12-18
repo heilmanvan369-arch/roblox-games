@@ -24,8 +24,8 @@ Dec 17, 2026. Read from the code in this repo; nothing here was playtested in St
 7. **Place IDs are still 0** in `ChaosConfig` (`MATCH_PLACE_ID`, `LOBBY_PLACE_ID`), so the lobby → match → lobby trip only works once both places are published and filled in.
 
 ## Recommended build order (smallest reliable steps)
-1. **Safe saving** (gap 1). Nothing else is safe to build on until this is done.
-2. **Farm data + timestamp growth.** One `FarmData` module: plots, seeds, `plantedAt`, stage from time. Lobby shows plots; no stealing yet.
+1. ✅ **Safe saving** (gap 1), done Dec 18. Nothing else is safe to build on until this is done.
+2. ✅ (data, rules, plant/harvest actions done Dec 18; lobby plot models next) **Farm data + timestamp growth.** One `FarmData` module: plots, seeds, `plantedAt`, stage from time. Lobby shows plots; no stealing yet.
 3. **Seeds from matches.** Each mode drops different seed types on match end, granted by the server.
 4. **Protection rules.** Count only completed matches; protection until 10; offline = locked; raid caps and a vault slot.
 5. **Raids + defenses.** Online-only raids with owner alerts, then defenses one at a time.
